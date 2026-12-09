@@ -1,16 +1,19 @@
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
-import { CssBaseline, ThemeProvider, createTheme } from "@mui/material";
-import App from "./App";
+import ReactDOM from 'react-dom/client';
+import { Suspense } from 'react';
+import { BrowserRouter } from 'react-router-dom';
+import { HelmetProvider } from 'react-helmet-async';
 
-const theme = createTheme({ palette: { primary: { main: "#0b6b4f" } } });
+import App from './app';
+import { CONFIG } from './config-global';
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <BrowserRouter><App /></BrowserRouter>
-    </ThemeProvider>
-  </StrictMode>
+// ----------------------------------------------------------------------
+
+ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
+  <HelmetProvider>
+    <BrowserRouter basename={CONFIG.site.basePath}>
+      <Suspense>
+        <App />
+      </Suspense>
+    </BrowserRouter>
+  </HelmetProvider>
 );

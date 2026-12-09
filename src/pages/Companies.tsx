@@ -1,101 +1,187 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link as RouterLink } from "react-router-dom";
-import {
-  Alert, Box, Button, Chip, FormControl, InputLabel, MenuItem, Paper, Select, Switch, Table, TableBody, TableCell,
-  TableHead, TablePagination, TableRow, TextField, Typography
-} from "@mui/material";
-import { api } from "../api";
+import { toast } from 'sonner';
+import { Helmet } from 'react-helmet-async';
+import { useState, useEffect, useCallback } from 'react';
+
+import Chip from '@mui/material/Chip';
+import Menu from '@mui/material/Menu';
+import Button from '@mui/material/Button';
+import Switch from '@mui/material/Switch';
+import MenuItem from '@mui/material/MenuItem';
+import Typography from '@mui/material/Typography';
+
+import { api } from 'src/api';
+import { paths } from 'src/routes/paths';
+import { CONFIG } from 'src/config-global';
+
+import { Iconify } from 'src/components/iconify';
+import IdentityCell from 'src/components/admin-list-default/identity-cell';
+import AdminListDefault, { type ListFilters } from 'src/components/admin-list-default/admin-list-default';
+
+// ----------------------------------------------------------------------
 
 type Company = {
   id: number; name: string; cnpj: string | null; is_mei: boolean; published: boolean; origin: string; city_name: string;
-  city_slug: string; category_name: string | null; show_phone: boolean; show_email: boolean; show_legal_name: boolean;
+  category_name: string | null; featured: boolean; show_phone: boolean; show_email: boolean; show_legal_name: boolean;
 };
-type Page = { total: number; items: Company[] };
+type Flag = 'published' | 'show_phone' | 'show_email' | 'show_legal_name' | 'featured';
 
-export default function Companies() {
-  const [q, setQ] = useState("");
-  const [city, setCity] = useState("");
-  const [mei, setMei] = useState("");
-  const [page, setPage] = useState(0);
-  const [data, setData] = useState<Page>({ total: 0, items: [] });
-  const [cities, setCities] = useState<{ slug: string; name: string }[]>([]);
-  const [msg, setMsg] = useState("");
-  const perPage = 30;
+const BULK: { field: string; value: boolean; label: string }[] = [
+  { field: 'show_phone', value: true, label: 'Mostrar telefones' },
+  { field: 'show_phone', value: false, label: 'Ocultar telefones' },
+  { field: 'show_email', value: true, label: 'Mostrar e-mails' },
+  { field: 'show_email', value: false, label: 'Ocultar e-mails' },
+];
 
-  const load = useCallback(() => {
-    const qs = new URLSearchParams({ page: String(page + 1), perPage: String(perPage) });
-    if (q) qs.set("q", q);
-    if (city) qs.set("city", city);
-    if (mei) qs.set("mei", mei);
-    api<Page>(`/companies?${qs}`).then(setData).catch(e => setMsg(e.message));
-  }, [q, city, mei, page]);
+export default function CompaniesPage() {
+  const [cities, setCities] = useState<{ id: string; name: string }[]>([]);
+  const [anchor, setAnchor] = useState<null | HTMLElement>(null);
+  const [filtersNow, setFiltersNow] = useState<ListFilters>({});
+  const [reloadKey, setReloadKey] = useState(0);
+  const [flags, setFlags] = useState<Record<string, Partial<Company>>>({});
 
-  useEffect(() => { load(); }, [load]);
-  useEffect(() => { api<any>("/stats").then(s => setCities(s.byCity.map((c: any) => ({ slug: c.slug ?? c.name, name: c.name })))).catch(() => {}); }, []);
+  useEffect(() => {
+    api<any>('/stats')
+      .then((s) => setCities([{ id: '', name: 'Todas' }, ...s.byCity.map((c: any) => ({ id: c.slug ?? c.name, name: c.name }))]))
+      .catch(() => {});
+  }, []);
 
-  async function toggle(c: Company, field: "published" | "show_phone" | "show_email" | "show_legal_name") {
-    await api(`/companies/${c.id}`, { method: "PATCH", body: { [field]: !c[field] } });
-    setData(d => ({ ...d, items: d.items.map(i => (i.id === c.id ? { ...i, [field]: !c[field] } : i)) }));
+  const fetcher = useCallback(async ({ page, filters }: { page: number; filters: ListFilters }) => {
+    setFiltersNow(filters);
+    const perPage = 30;
+    const qs = new URLSearchParams({ page: String(page), perPage: String(perPage) });
+    if (filters.name?.value) qs.set('q', String(filters.name.value));
+    if (filters.city?.value) qs.set('city', String(filters.city.value));
+    if (filters.mei?.value) qs.set('mei', String(filters.mei.value));
+    const r = await api<{ total: number; items: Company[] }>(`/companies?${qs}`);
+    setFlags({});
+    return { items: r.items, total: r.total, perPage };
+  }, []);
+
+  async function toggle(c: Company, field: Flag) {
+    const current = (flags[c.id]?.[field] ?? c[field]) as boolean;
+    try {
+      await api(`/companies/${c.id}`, { method: 'PATCH', body: { [field]: !current } });
+      setFlags((f) => ({ ...f, [c.id]: { ...f[c.id], [field]: !current } }));
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
   }
 
   async function bulk(field: string, value: boolean) {
-    const alvo = `${city ? "cidade filtrada" : "TODAS as cidades"}${mei ? (mei === "true" ? ", só MEI" : ", sem MEI") : ""}`;
-    if (!confirm(`Definir "${field}" = ${value} para ${alvo}?`)) return;
-    const r = await api<{ updated: number }>("/companies/bulk-visibility", {
-      method: "POST", body: { field, value, ...(city ? { city } : {}), ...(mei ? { mei: mei === "true" } : {}) }
-    });
-    setMsg(`${r.updated} empresas atualizadas.`);
-    load();
+    setAnchor(null);
+    const alvo = `${filtersNow.city?.value ? 'a cidade filtrada' : 'TODAS as cidades'}${
+      filtersNow.mei?.value ? (filtersNow.mei.value === 'true' ? ', só MEI' : ', sem MEI') : ''
+    }`;
+    if (!window.confirm(`Definir "${field}" = ${value} para ${alvo}?`)) return;
+    try {
+      const r = await api<{ updated: number }>('/companies/bulk-visibility', {
+        method: 'POST',
+        body: {
+          field, value,
+          ...(filtersNow.city?.value ? { city: filtersNow.city.value } : {}),
+          ...(filtersNow.mei?.value ? { mei: filtersNow.mei.value === 'true' } : {}),
+        },
+      });
+      toast.success(`${r.updated} empresas atualizadas.`);
+      setReloadKey((k) => k + 1);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
   }
+
+  const switchCol = (id: Flag, label: string) => ({
+    id,
+    label,
+    show: true,
+    filterType: 'text',
+    align: 'center',
+    fn: (row: Company) => (
+      <Switch size="small" checked={Boolean(flags[row.id]?.[id] ?? row[id])} onChange={() => toggle(row, id)} />
+    ),
+  });
+
+  const columns = [
+    {
+      id: 'name',
+      label: 'Empresa',
+      show: true,
+      search: true,
+      filterType: 'text',
+      fn: (row: Company) => (
+        <IdentityCell
+          name={row.name}
+          id={row.id}
+          codePrefix={row.cnpj || undefined}
+        />
+      ),
+    },
+    {
+      id: 'city_name',
+      label: 'Cidade',
+      show: true,
+      filterType: 'text',
+      fn: (row: Company) => <Typography variant="body2">{row.city_name}</Typography>,
+    },
+    {
+      id: 'category_name',
+      label: 'Categoria',
+      show: true,
+      filterType: 'text',
+      fn: (row: Company) => <Typography variant="body2">{row.category_name || '—'}</Typography>,
+    },
+    {
+      id: 'mei',
+      label: 'Porte',
+      show: true,
+      filterType: 'text',
+      fn: (row: Company) => (row.is_mei ? <Chip size="small" label="MEI" color="secondary" variant="soft" /> : <Typography variant="body2" color="text.secondary">—</Typography>),
+    },
+    { id: 'origin', label: 'Origem', show: true, filterType: 'text', fn: (row: Company) => <Typography variant="body2">{row.origin}</Typography> },
+    switchCol('published', 'Publicada'),
+    switchCol('featured', 'Destaque'),
+    switchCol('show_phone', 'Telefone'),
+    switchCol('show_email', 'E-mail'),
+    switchCol('show_legal_name', 'Razão social'),
+  ];
 
   return (
     <>
-      <Typography variant="h5" gutterBottom>Empresas</Typography>
-      {msg && <Alert sx={{ mb: 2 }} onClose={() => setMsg("")}>{msg}</Alert>}
-      <Box sx={{ display: "flex", gap: 2, mb: 2, flexWrap: "wrap" }}>
-        <TextField size="small" label="Nome ou CNPJ" value={q} onChange={e => { setQ(e.target.value); setPage(0); }} />
-        <FormControl size="small" sx={{ minWidth: 180 }}>
-          <InputLabel>Cidade</InputLabel>
-          <Select label="Cidade" value={city} onChange={e => { setCity(e.target.value); setPage(0); }}>
-            <MenuItem value="">Todas</MenuItem>
-            {cities.map(c => <MenuItem key={c.slug} value={c.slug}>{c.name}</MenuItem>)}
-          </Select>
-        </FormControl>
-        <FormControl size="small" sx={{ minWidth: 140 }}>
-          <InputLabel>MEI</InputLabel>
-          <Select label="MEI" value={mei} onChange={e => { setMei(e.target.value); setPage(0); }}>
-            <MenuItem value="">Todos</MenuItem><MenuItem value="true">Só MEI</MenuItem><MenuItem value="false">Sem MEI</MenuItem>
-          </Select>
-        </FormControl>
-        <Button variant="outlined" onClick={() => bulk("show_phone", true)}>Mostrar telefones (filtro)</Button>
-        <Button variant="outlined" onClick={() => bulk("show_phone", false)}>Ocultar telefones (filtro)</Button>
-        <Button variant="outlined" onClick={() => bulk("show_email", true)}>Mostrar e-mails (filtro)</Button>
-        <Button variant="outlined" onClick={() => bulk("show_email", false)}>Ocultar e-mails (filtro)</Button>
-      </Box>
-      <Paper sx={{ overflowX: "auto" }}>
-        <Table size="small">
-          <TableHead><TableRow>
-            <TableCell>Empresa</TableCell><TableCell>Cidade</TableCell><TableCell>Categoria</TableCell><TableCell>Origem</TableCell>
-            <TableCell align="center">Publicada</TableCell><TableCell align="center">Telefone</TableCell>
-            <TableCell align="center">E-mail</TableCell><TableCell align="center">Razão social</TableCell>
-          </TableRow></TableHead>
-          <TableBody>
-            {data.items.map(c => (
-              <TableRow key={c.id} hover>
-                <TableCell>
-                  <RouterLink to={`/empresas/${c.id}`}>{c.name}</RouterLink> {c.is_mei && <Chip size="small" label="MEI" />}
-                </TableCell>
-                <TableCell>{c.city_name}</TableCell><TableCell>{c.category_name}</TableCell><TableCell>{c.origin}</TableCell>
-                {(["published", "show_phone", "show_email", "show_legal_name"] as const).map(f => (
-                  <TableCell key={f} align="center"><Switch size="small" checked={c[f]} onChange={() => toggle(c, f)} /></TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        <TablePagination component="div" count={data.total} page={page} rowsPerPage={perPage} rowsPerPageOptions={[perPage]}
-          onPageChange={(_, p) => setPage(p)} />
-      </Paper>
+      <Helmet><title>Empresas | {CONFIG.site.name}</title></Helmet>
+
+      <AdminListDefault
+        title="Empresas"
+        heading="Empresas"
+        breadcrumb={[{ name: 'Diretório', href: paths.dashboard.root }, { name: 'Empresas' }]}
+        columns={columns}
+        fetcher={fetcher}
+        reloadKey={reloadKey}
+        actions={{ edit: paths.company.edit }}
+        filtersInputs={[
+          { type: 'select', name: 'city', id: 'city', label: 'Cidade', options: cities },
+          {
+            type: 'select', name: 'mei', id: 'mei', label: 'MEI',
+            options: [{ id: '', name: 'Todos' }, { id: 'true', name: 'Só MEI' }, { id: 'false', name: 'Sem MEI' }],
+          },
+        ]}
+        headerActions={
+          <>
+            <Button
+              variant="outlined"
+              color="inherit"
+              startIcon={<Iconify icon="solar:eye-bold-duotone" />}
+              endIcon={<Iconify icon="eva:arrow-ios-downward-fill" width={16} />}
+              onClick={(e) => setAnchor(e.currentTarget)}
+            >
+              Visibilidade em lote
+            </Button>
+            <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
+              {BULK.map((b) => (
+                <MenuItem key={b.label} onClick={() => bulk(b.field, b.value)}>{b.label} (filtro atual)</MenuItem>
+              ))}
+            </Menu>
+          </>
+        }
+      />
     </>
   );
 }
