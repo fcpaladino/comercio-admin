@@ -20,5 +20,9 @@ export function getNavData() {
         { title: 'Reivindicações', path: paths.claim.list, icon: icon('ic-lock') },
       ],
     },
+    {
+      subheader: 'MONETIZAÇÃO',
+      items: [{ title: 'Publicidade', path: paths.ads.root, icon: icon('ic-banking') }],
+    },
   ];
 }

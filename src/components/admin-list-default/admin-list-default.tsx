@@ -51,6 +51,7 @@ type AdminListProps = {
   headerActions?: ReactNode;
   actions?: {
     edit?: (id: any) => string;
+    onEdit?: (row: any) => void;
     delete?: (id: any) => Promise<unknown>;
   };
   filtersInputs?: {
@@ -137,7 +138,7 @@ export default function AdminListDefault({
       return column;
     });
 
-    if (actions && (actions.edit || actions.delete)) {
+    if (actions && (actions.edit || actions.onEdit || actions.delete)) {
       cols.push({
         id: '#action',
         label: '',
@@ -148,9 +149,9 @@ export default function AdminListDefault({
         fn: (row: any) => (
           <TableRowActions
             row={row}
-            canEdit={!!actions.edit}
+            canEdit={!!(actions.edit || actions.onEdit)}
             canDelete={!!actions.delete}
-            onEditRow={() => actions.edit && router.push(actions.edit(row.id))}
+            onEditRow={() => (actions.onEdit ? actions.onEdit(row) : actions.edit && router.push(actions.edit(row.id)))}
             onDeleteRow={() => handleDelete(row.id)}
           />
         ),

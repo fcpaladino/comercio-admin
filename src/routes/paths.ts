@@ -12,6 +12,7 @@ export const paths = {
     edit: (id: number | string) => `/empresas/${id}`,
     editPath: ':id',
   },
+  ads: { root: '/publicidade' },
   claim: {
     root: '/reivindicacoes',
     list: '/reivindicacoes',

@@ -73,8 +73,8 @@ export function AdminTableToolbar({
         sx={{ p: 2.5 }}
       >
         <Stack
-          direction="row"
-          alignItems="center"
+          direction={{ xs: 'column', sm: 'row' }}
+          alignItems={{ xs: 'stretch', sm: 'center' }}
           spacing={2}
           flexGrow={1}
           sx={{ width: 1 }}

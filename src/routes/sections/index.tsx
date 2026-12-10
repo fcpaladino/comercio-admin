@@ -14,6 +14,7 @@ const LoginPage = lazy(() => import('src/pages/login'));
 const DashboardPage = lazy(() => import('src/pages/dashboard'));
 const CompaniesPage = lazy(() => import('src/pages/companies'));
 const CompanyEditPage = lazy(() => import('src/pages/company-edit'));
+const AdsPage = lazy(() => import('src/pages/ads'));
 const ClaimsPage = lazy(() => import('src/pages/claims'));
 
 export function Router() {
@@ -34,6 +35,7 @@ export function Router() {
         { path: paths.company.list, element: <CompaniesPage /> },
         { path: `${paths.company.root}/${paths.company.editPath}`, element: <CompanyEditPage /> },
         { path: paths.claim.list, element: <ClaimsPage /> },
+        { path: paths.ads.root, element: <AdsPage /> },
       ],
     },
     { path: '*', element: <Navigate to="/" replace /> },

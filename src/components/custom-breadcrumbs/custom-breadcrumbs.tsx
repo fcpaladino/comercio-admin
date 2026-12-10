@@ -41,7 +41,7 @@ export function CustomBreadcrumbs({
     </Breadcrumbs>
   );
 
-  const renderAction = <Box sx={{ flexShrink: 0, ...slotProps?.action }}> {action} </Box>;
+  const renderAction = <Box sx={{ flexShrink: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, ...slotProps?.action }}>{action}</Box>;
 
   const renderMoreLink = (
     <Box component="ul">
@@ -57,7 +57,7 @@ export function CustomBreadcrumbs({
 
   return (
     <Stack spacing={2} sx={sx}>
-      <Stack direction="row" alignItems="center">
+      <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ xs: 'flex-start', sm: 'center' }} spacing={{ xs: 1.5, sm: 0 }}>
         <Box sx={{ flexGrow: 1 }}>
           {heading && renderHeading}
           {!!links?.length && renderLinks}
