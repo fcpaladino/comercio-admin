@@ -15,7 +15,7 @@ import AdminListDefault, { type ListFilters } from 'src/components/admin-list-de
 
 // ----------------------------------------------------------------------
 
-type Claim = { id: number; company_name: string; name: string; email: string; phone: string | null; message: string | null; created_at: string };
+type Claim = { id: number; company_name: string; name: string; email: string; phone: string | null; message: string | null; kind: string; field: string | null; created_at: string };
 
 export default function ClaimsPage() {
   const [reloadKey, setReloadKey] = useState(0);
@@ -56,6 +56,18 @@ export default function ClaimsPage() {
           <Typography variant="body2">{row.name}</Typography>
           <Typography variant="caption" color="text.secondary">{row.email}{row.phone ? ` · ${row.phone}` : ''}</Typography>
         </Stack>
+      ),
+    },
+    {
+      id: 'kind',
+      label: 'Tipo',
+      show: true,
+      filterType: '',
+      fn: (row: Claim) => (
+        <Typography variant="body2">
+          {row.kind === 'correction' ? 'Correção' : row.kind === 'removal' ? 'Remoção' : 'Reivindicação'}
+          {row.field && row.kind === 'correction' ? ` · ${row.field}` : ''}
+        </Typography>
       ),
     },
     {

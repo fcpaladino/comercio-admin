@@ -12,6 +12,17 @@ export const paths = {
     edit: (id: number | string) => `/empresas/${id}`,
     editPath: ':id',
   },
+  account: { profile: '/perfil', security: '/seguranca' },
+  users: { root: '/usuarios' },
+  my: {
+    companies: '/minha-empresa',
+    properties: '/meus-imoveis',
+    propertyNew: '/meus-imoveis/novo',
+    reports: '/meus-relatorios',
+    propertyEdit: (id: number | string) => `/meus-imoveis/${id}`,
+  },
+  reports: '/relatorios',
+  properties: { root: '/imoveis', new: '/imoveis/novo', edit: (id: number | string) => `/imoveis/${id}` },
   ads: { root: '/publicidade' },
   claim: {
     root: '/reivindicacoes',

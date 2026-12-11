@@ -37,6 +37,9 @@ const LABEL: Record<string, string> = {
   website: 'Site', short_type: 'Tipo', seo_title: 'Título SEO', seo_description: 'Descrição SEO', summary: 'Resumo', description: 'Descrição',
 };
 
+const DAYS: [string, string][] = [['mon', 'Segunda'], ['tue', 'Terça'], ['wed', 'Quarta'], ['thu', 'Quinta'], ['fri', 'Sexta'], ['sat', 'Sábado'], ['sun', 'Domingo']];
+type Hours = Record<string, [string, string][]>;
+
 const MULTILINE = new Set(['description', 'summary', 'seo_description']);
 const SEO = ['seo_title', 'seo_description'];
 const CONTENT = ['summary', 'description'];
@@ -56,6 +59,7 @@ export default function CompanyEditPage() {
     const body: Record<string, unknown> = {};
     TEXT.forEach((k) => { body[k] = c[k] === '' ? null : c[k]; });
     FLAGS.forEach(([k]) => { body[k] = c[k]; });
+    body.opening_hours = c.opening_hours && Object.values(c.opening_hours as Hours).some((l) => l?.length) ? c.opening_hours : null;
     body.featured_order = c.featured_order === '' || c.featured_order == null ? null : Number(c.featured_order);
     body.featured_start_at = c.featured_start_at || null;
     body.featured_end_at = c.featured_end_at || null;
@@ -70,6 +74,10 @@ export default function CompanyEditPage() {
       setSaving(false);
     }
   }
+
+  const hours: Hours = c?.opening_hours || {};
+  const setDay = (d: string, list: [string, string][]) => setC({ ...c, opening_hours: { ...hours, [d]: list } });
+  const copyMonday = () => setC({ ...c, opening_hours: DAYS.reduce((a, [d]) => ({ ...a, [d]: d === 'sat' || d === 'sun' ? hours[d] || [] : hours.mon || [] }), {}) });
 
   const field = (k: string, md = 6) => (
     <Grid xs={12} md={md} key={k}>
@@ -148,6 +156,40 @@ export default function CompanyEditPage() {
               <Grid container spacing={2}>
                 {TEXT.filter((k) => !SEO.includes(k) && !CONTENT.includes(k)).map((k) => field(k))}
               </Grid>
+            </Card>
+
+            <Card sx={{ p: 3 }}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+                <Typography variant="h6">Horário de funcionamento</Typography>
+                <Button size="small" onClick={copyMonday}>Copiar segunda para dias úteis</Button>
+              </Stack>
+              <Stack spacing={1.5}>
+                {DAYS.map(([d, label]) => {
+                  const list = hours[d] || [];
+                  return (
+                    <Stack key={d} direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                      <Typography sx={{ width: 90 }}>{label}</Typography>
+                      {list.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ width: 70 }}>Fechado</Typography>}
+                      {list.map(([a, b], i) => (
+                        <Stack key={i} direction="row" spacing={0.5} alignItems="center">
+                          <TextField size="small" type="time" value={a} onChange={(e) => setDay(d, list.map((x, j) => (j === i ? [e.target.value, x[1]] : x)) as [string, string][])} />
+                          <span>às</span>
+                          <TextField size="small" type="time" value={b} onChange={(e) => setDay(d, list.map((x, j) => (j === i ? [x[0], e.target.value] : x)) as [string, string][])} />
+                          <Button size="small" color="error" onClick={() => setDay(d, list.filter((_, j) => j !== i))}>Remover</Button>
+                        </Stack>
+                      ))}
+                      {list.length < 3 && (
+                        <Button size="small" onClick={() => setDay(d, [...list, list.length ? ['14:00', '18:00'] : ['08:00', '18:00']])}>
+                          {list.length ? '+ Intervalo' : 'Abrir'}
+                        </Button>
+                      )}
+                    </Stack>
+                  );
+                })}
+              </Stack>
+              <Typography variant="caption" color="text.secondary" sx={{ mt: 1.5, display: 'block' }}>
+                Deixe todos fechados para não exibir horário na página da empresa.
+              </Typography>
             </Card>
 
             <Card sx={{ p: 3 }}>

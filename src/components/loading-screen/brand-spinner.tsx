@@ -1,11 +1,8 @@
 import Box from '@mui/material/Box';
-import { keyframes } from '@mui/material/styles';
 
 import { CONFIG } from 'src/config-global';
 
 // ----------------------------------------------------------------------
-
-const spin = keyframes`to { transform: rotate(360deg); }`;
 
 /** iLoja loader: two counter-rotating rings around the bag icon. */
 export function BrandSpinner({ size = 72 }: { size?: number }) {
@@ -20,7 +17,8 @@ export function BrandSpinner({ size = 72 }: { size?: number }) {
           border: '3px solid transparent',
           borderTopColor: '#FF7A00',
           borderRightColor: '#FF7A00',
-          animation: `${spin} 0.9s cubic-bezier(0.5, 0.1, 0.5, 0.9) infinite`,
+          '@keyframes brandSpin': { to: { transform: 'rotate(360deg)' } },
+          animation: `brandSpin 0.9s cubic-bezier(0.5, 0.1, 0.5, 0.9) infinite`,
         }}
       />
       <Box
@@ -31,7 +29,8 @@ export function BrandSpinner({ size = 72 }: { size?: number }) {
           border: '3px solid transparent',
           borderBottomColor: '#5C93D6',
           borderLeftColor: '#5C93D6',
-          animation: `${spin} 1.4s linear infinite reverse`,
+          '@keyframes brandSpin': { to: { transform: 'rotate(360deg)' } },
+          animation: `brandSpin 1.4s linear infinite reverse`,
         }}
       />
       <Box

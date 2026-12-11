@@ -19,7 +19,9 @@ import { Main } from './main';
 import { NavMobile } from './nav-mobile';
 import { layoutClasses } from '../classes';
 import { NavVertical } from './nav-vertical';
-import { _account } from '../config-nav-account';
+import { useAuthContext } from 'src/auth/auth-context';
+
+import { getAccountMenu } from '../config-nav-account';
 import { HeaderBase } from '../core/header-base';
 import { LayoutSection } from '../core/layout-section';
 import { getNavData } from '../config-nav-dashboard';
@@ -37,6 +39,7 @@ export type DashboardLayoutProps = {
 
 export function DashboardLayout({ sx, children, data }: DashboardLayoutProps) {
   const theme = useTheme();
+  const { isStaff } = useAuthContext();
   const mobileNavOpen = useBoolean();
 
   const settings = useSettingsContext();
@@ -45,7 +48,7 @@ export function DashboardLayout({ sx, children, data }: DashboardLayoutProps) {
 
   const layoutQuery: Breakpoint = 'lg';
 
-  const navData = data?.nav ?? getNavData();
+  const navData = data?.nav ?? getNavData(isStaff);
 
   const isNavMini = settings.navLayout === 'mini';
 
@@ -71,7 +74,7 @@ export function DashboardLayout({ sx, children, data }: DashboardLayoutProps) {
             layoutQuery={layoutQuery}
             disableElevation={isNavVertical}
             onOpenNav={mobileNavOpen.onTrue}
-            data={{ nav: navData, account: _account }}
+            data={{ nav: navData, account: getAccountMenu(isStaff) }}
             
             slotProps={{
               toolbar: {
