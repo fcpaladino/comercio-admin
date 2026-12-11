@@ -20,7 +20,7 @@
     "@fontsource/public-sans": "^5.0.18",
     "@hookform/resolvers": "^3.6.0",
     "@iconify/react": "^5.0.1",
-    "@mui/icons-material": "^5.15.20",
+    "@mui/icons-material": "^9.6.0",
     "@mui/lab": "^5.0.0-alpha.170",
     "@mui/material": "^5.15.20",
     "@mui/x-date-pickers": "^7.7.0",
