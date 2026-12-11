@@ -60,6 +60,9 @@ export default function CompanyEditPage() {
     TEXT.forEach((k) => { body[k] = c[k] === '' ? null : c[k]; });
     FLAGS.forEach(([k]) => { body[k] = c[k]; });
     body.opening_hours = c.opening_hours && Object.values(c.opening_hours as Hours).some((l) => l?.length) ? c.opening_hours : null;
+    body.place_id = (c.place_id || '').trim() || null;
+    body.google_rating = c.google_rating === '' || c.google_rating == null ? null : Number(String(c.google_rating).replace(',', '.'));
+    body.google_reviews = c.google_reviews === '' || c.google_reviews == null ? null : Number(c.google_reviews);
     body.featured_order = c.featured_order === '' || c.featured_order == null ? null : Number(c.featured_order);
     body.featured_start_at = c.featured_start_at || null;
     body.featured_end_at = c.featured_end_at || null;
@@ -72,6 +75,21 @@ export default function CompanyEditPage() {
       toast.error((e as Error).message);
     } finally {
       setSaving(false);
+    }
+  }
+
+  const [places, setPlaces] = useState<any[] | null>(null);
+  const [placeQuery, setPlaceQuery] = useState('');
+  const [searching, setSearching] = useState(false);
+
+  async function searchPlace() {
+    setSearching(true);
+    try {
+      setPlaces(await api<any[]>(`/companies/${id}/places${placeQuery.trim() ? `?q=${encodeURIComponent(placeQuery.trim())}` : ''}`));
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setSearching(false);
     }
   }
 
@@ -156,6 +174,50 @@ export default function CompanyEditPage() {
               <Grid container spacing={2}>
                 {TEXT.filter((k) => !SEO.includes(k) && !CONTENT.includes(k)).map((k) => field(k))}
               </Grid>
+            </Card>
+
+            <Card sx={{ p: 3 }}>
+              <Typography variant="h6" sx={{ mb: 0.5 }}>Google (avaliações)</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                Com o Place ID, o site mostra o botão &quot;Avaliar no Google&quot;. Sem ele, o botão não aparece. A busca é gratuita e traz só o ID: use &quot;Conferir no Maps&quot; para ver se é o local certo.
+              </Typography>
+              <Grid container spacing={2}>
+                <Grid xs={12} md={6}>
+                  <TextField fullWidth label="Place ID" value={c.place_id ?? ''} onChange={(e) => setC({ ...c, place_id: e.target.value })} placeholder="ChIJ..." />
+                </Grid>
+                <Grid xs={6} md={3}>
+                  <TextField fullWidth label="Nota" value={c.google_rating ?? ''} onChange={(e) => setC({ ...c, google_rating: e.target.value })} />
+                </Grid>
+                <Grid xs={6} md={3}>
+                  <TextField fullWidth type="number" label="Avaliações" value={c.google_reviews ?? ''} onChange={(e) => setC({ ...c, google_reviews: e.target.value })} />
+                </Grid>
+              </Grid>
+              <Stack direction="row" spacing={1} sx={{ mt: 2 }} flexWrap="wrap" useFlexGap>
+                <TextField size="small" label="Buscar por (opcional)" placeholder={c.name} value={placeQuery} onChange={(e) => setPlaceQuery(e.target.value)} sx={{ minWidth: 260 }} />
+                <LoadingButton variant="soft" loading={searching} onClick={searchPlace}>Buscar no Google</LoadingButton>
+                <Button component="a" target="_blank" rel="noopener noreferrer" href="https://developers.google.com/maps/documentation/places/web-service/place-id" size="small">
+                  Buscar manualmente (Place ID Finder)
+                </Button>
+              </Stack>
+              {places && places.length === 0 && <Alert severity="info" sx={{ mt: 2 }}>Nenhum local encontrado. Deixe o Place ID em branco ou tente outro nome.</Alert>}
+              {places && places.length > 0 && (
+                <Stack spacing={1} sx={{ mt: 2 }}>
+                  {places.map((p, i) => (
+                    <Stack key={p.placeId} direction="row" spacing={2} alignItems="center" justifyContent="space-between" sx={{ p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                      <div>
+                        <Typography variant="subtitle2">Candidato {i + 1}{i === 0 ? ' (mais provável)' : ''}</Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ wordBreak: 'break-all' }}>{p.placeId}</Typography>
+                      </div>
+                      <Stack direction="row" spacing={1}>
+                        <Button size="small" component="a" href={p.mapsUrl} target="_blank" rel="noopener noreferrer">Conferir no Maps</Button>
+                        <Button size="small" variant="contained" onClick={() => { setC({ ...c, place_id: p.placeId }); setPlaces(null); toast.info('Place ID preenchido. Clique em Atualizar para salvar.'); }}>
+                          Usar este
+                        </Button>
+                      </Stack>
+                    </Stack>
+                  ))}
+                </Stack>
+              )}
             </Card>
 
             <Card sx={{ p: 3 }}>
