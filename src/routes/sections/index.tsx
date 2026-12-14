@@ -20,9 +20,11 @@ const AdsPage = lazy(() => import('src/pages/ads'));
 const ProfilePage = lazy(() => import('src/pages/profile'));
 const SecurityPage = lazy(() => import('src/pages/security'));
 const UsersPage = lazy(() => import('src/pages/users'));
+const UserEditPage = lazy(() => import('src/pages/user-edit'));
 const MyCompaniesPage = lazy(() => import('src/pages/my-companies'));
 const MyPropertiesPage = lazy(() => import('src/pages/my-properties'));
 const ReportsPage = lazy(() => import('src/pages/reports'));
+const MyPropertiesImportPage = lazy(() => import('src/pages/my-properties-import'));
 const MyPropertyEditPage = lazy(() => import('src/pages/my-property-edit'));
 const PropertiesPage = lazy(() => import('src/pages/properties'));
 const ClaimsPage = lazy(() => import('src/pages/claims'));
@@ -55,11 +57,14 @@ export function Router() {
         { path: paths.my.properties, element: <MyPropertiesPage /> },
         { path: paths.my.reports, element: <ReportsPage /> },
         { path: paths.reports, element: <StaffGuard><ReportsPage /></StaffGuard> },
+        { path: paths.my.propertyImport, element: <MyPropertiesImportPage /> },
         { path: paths.my.propertyNew, element: <MyPropertyEditPage /> },
         { path: `${paths.my.properties}/:id`, element: <MyPropertyEditPage /> },
         { path: paths.account.profile, element: <ProfilePage /> },
         { path: paths.account.security, element: <SecurityPage /> },
         { path: paths.users.root, element: <StaffGuard><UsersPage /></StaffGuard> },
+        { path: paths.users.new, element: <StaffGuard><UserEditPage /></StaffGuard> },
+        { path: `${paths.users.root}/:id`, element: <StaffGuard><UserEditPage /></StaffGuard> },
       ],
     },
     { path: '*', element: <Navigate to="/" replace /> },

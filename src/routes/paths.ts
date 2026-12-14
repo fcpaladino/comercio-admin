@@ -13,11 +13,12 @@ export const paths = {
     editPath: ':id',
   },
   account: { profile: '/perfil', security: '/seguranca' },
-  users: { root: '/usuarios' },
+  users: { root: '/usuarios', new: '/usuarios/novo', edit: (id: number | string) => `/usuarios/${id}` },
   my: {
     companies: '/minha-empresa',
     properties: '/meus-imoveis',
     propertyNew: '/meus-imoveis/novo',
+    propertyImport: '/meus-imoveis/importar',
     reports: '/meus-relatorios',
     propertyEdit: (id: number | string) => `/meus-imoveis/${id}`,
   },

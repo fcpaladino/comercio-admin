@@ -18,6 +18,10 @@ export function getNavData(isStaff = true) {
           { title: 'Relatórios', path: paths.my.reports, icon: icon('ic-analytics') },
         ],
       },
+      {
+        subheader: 'CONTA',
+        items: [{ title: 'Perfil e minha página', path: paths.account.profile, icon: icon('ic-user') }],
+      },
     ];
   }
   return [
@@ -41,6 +45,10 @@ export function getNavData(isStaff = true) {
         { title: 'Usuários', path: paths.users.root, icon: icon('ic-user') },
         { title: 'Imóveis', path: paths.properties.root, icon: icon('ic-product') },
       ],
+    },
+    {
+      subheader: 'CONTA',
+      items: [{ title: 'Perfil e minha página', path: paths.account.profile, icon: icon('ic-user') }],
     },
     {
       subheader: 'MONETIZAÇÃO',

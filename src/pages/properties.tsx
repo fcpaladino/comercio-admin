@@ -2,6 +2,8 @@ import { toast } from 'sonner';
 import { Helmet } from 'react-helmet-async';
 import { useState, useEffect, useCallback } from 'react';
 
+import { toCsv, downloadCsv } from 'src/utils/property-csv';
+
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import Chip from '@mui/material/Chip';
@@ -31,7 +33,7 @@ import { brl, STATUS_LABEL, STATUS_COLOR } from './my-properties';
 // ----------------------------------------------------------------------
 
 type Row = {
-  id: number; title: string; purpose: string; type: string; price: string | null; status: string; views: number;
+  id: number; owner_id: number; reference: string | null; title: string; purpose: string; type: string; price: string | null; status: string; views: number;
   city_name: string | null; owner_name: string; owner_email: string;
 };
 
@@ -40,14 +42,38 @@ export default function PropertiesPage() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
+  const [owner, setOwner] = useState('');
+  const [owners, setOwners] = useState<{ id: number; name: string; email: string }[]>([]);
+  const [exporting, setExporting] = useState(false);
   const [error, setError] = useState('');
 
   const load = useCallback(() => {
     const qs = new URLSearchParams();
     if (q) qs.set('q', q);
     if (status) qs.set('status', status);
+    if (owner) qs.set('owner_id', owner);
     api<Row[]>(`/properties?${qs}`).then(setRows).catch((e) => setError(e.message));
-  }, [q, status]);
+  }, [q, status, owner]);
+
+  useEffect(() => {
+    api<any[]>('/users').then((u) => setOwners(u.filter((x) => x.active))).catch(() => {});
+  }, []);
+
+  async function exportCsv() {
+    setExporting(true);
+    try {
+      const qs = new URLSearchParams();
+      if (q) qs.set('q', q);
+      if (status) qs.set('status', status);
+      if (owner) qs.set('owner_id', owner);
+      const all = await api<Record<string, any>[]>(`/properties/export?${qs}`);
+      downloadCsv(`imoveis-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(all));
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   useEffect(() => {
     const t = setTimeout(load, 250);
@@ -70,13 +96,25 @@ export default function PropertiesPage() {
       <DashboardContent>
       <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 3 }}>
         <Typography variant="h4">Imóveis anunciados</Typography>
-        <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => router.push(paths.properties.new)}>
-          Cadastrar imóvel
-        </Button>
+        <Stack direction="row" spacing={1}>
+          <Button color="inherit" startIcon={<Iconify icon="eva:download-fill" />} disabled={exporting} onClick={exportCsv}>
+            Exportar CSV
+          </Button>
+          <Button color="inherit" startIcon={<Iconify icon="eva:cloud-upload-fill" />} onClick={() => router.push(owner ? `${paths.my.propertyImport}?cliente=${owner}` : paths.my.propertyImport)}>
+            Importar CSV
+          </Button>
+          <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => router.push(paths.properties.new)}>
+            Cadastrar imóvel
+          </Button>
+        </Stack>
       </Stack>
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 3 }}>
-        <TextField size="small" label="Buscar por título ou e-mail do cliente" value={q} onChange={(e) => setQ(e.target.value)} sx={{ minWidth: 300 }} />
+        <TextField size="small" label="Buscar por título, referência ou e-mail" value={q} onChange={(e) => setQ(e.target.value)} sx={{ minWidth: 300 }} />
+        <TextField select size="small" label="Cliente" value={owner} onChange={(e) => setOwner(e.target.value)} sx={{ minWidth: 240 }}>
+          <MenuItem value="">Todos</MenuItem>
+          {owners.map((u) => <MenuItem key={u.id} value={String(u.id)}>{u.name} — {u.email}</MenuItem>)}
+        </TextField>
         <TextField select size="small" label="Situação" value={status} onChange={(e) => setStatus(e.target.value)} sx={{ minWidth: 180 }}>
           <MenuItem value="">Todas</MenuItem>
           {Object.entries(STATUS_LABEL).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
@@ -107,7 +145,7 @@ export default function PropertiesPage() {
                     <TableCell>
                       <Typography variant="subtitle2">{p.title}</Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'capitalize' }}>
-                        {p.type} · {p.purpose}{p.city_name ? ` · ${p.city_name}` : ''}
+                        {p.reference ? `Ref. ${p.reference} · ` : ''}{p.type} · {p.purpose}{p.city_name ? ` · ${p.city_name}` : ''}
                       </Typography>
                     </TableCell>
                     <TableCell>

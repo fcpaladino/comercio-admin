@@ -71,7 +71,7 @@ const FEATURES: [string, string][] = [
 ];
 
 const EMPTY: Record<string, any> = {
-  title: '', purpose: 'venda', type: 'casa', city_name: '', uf: '', company_id: '', price: '', condo_fee: '', area_m2: '',
+  reference: '', title: '', purpose: 'venda', type: 'casa', city_name: '', uf: '', company_id: '', price: '', condo_fee: '', area_m2: '',
   lat: '', lng: '', iptu: '', built_area_m2: '', suites: '', floor: '', year_built: '', features: [] as string[],
   bedrooms: '', bathrooms: '', parking: '', cep: '', neighborhood: '', address: '', address_number: '', complement: '', description: '',
   contact_phone: '', contact_whatsapp: '', contact_email: '', photos: [] as string[], status: 'active', owner_id: '',
@@ -233,7 +233,8 @@ export default function MyPropertyEditPage() {
           <Card sx={{ p: 3 }}>
             <Typography variant="h6" sx={{ mb: 3 }}>Informações principais</Typography>
             <Grid container spacing={2}>
-              <Grid xs={12}><TextField fullWidth required label="Título do anúncio" value={f.title} onChange={set('title')} helperText="Ex.: Casa com 3 quartos e quintal no Centro" /></Grid>
+              <Grid xs={12} md={4}><TextField fullWidth label="Referência" value={f.reference} onChange={set('reference')} inputProps={{ maxLength: 60 }} helperText="Seu código interno, usado na importação CSV. Vazio: gera ID do cliente-ID do imóvel." /></Grid>
+              <Grid xs={12} md={8}><TextField fullWidth required label="Título do anúncio" value={f.title} onChange={set('title')} helperText="Ex.: Casa com 3 quartos e quintal no Centro" /></Grid>
               <Grid xs={12} md={4}>
                 <TextField select fullWidth label="Finalidade" value={f.purpose} onChange={set('purpose')}>
                   <MenuItem value="venda">Venda</MenuItem>

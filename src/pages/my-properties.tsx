@@ -22,6 +22,7 @@ import { api } from 'src/api';
 import { paths } from 'src/routes/paths';
 import { CONFIG } from 'src/config-global';
 import { useRouter } from 'src/routes/hooks';
+import { toCsv, downloadCsv } from 'src/utils/property-csv';
 
 import { Iconify } from 'src/components/iconify';
 import { DashboardContent } from 'src/layouts/dashboard';
@@ -34,8 +35,8 @@ export const brl = (v: number | string | null) =>
   v == null ? '—' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(Number(v));
 
 type Property = {
-  id: number; title: string; purpose: string; type: string; price: string | null; status: string; views: number;
-  city_name: string | null; uf: string | null; photos: string[];
+  id: number; reference: string | null; title: string; purpose: string; type: string; price: string | null; status: string; views: number;
+  city_name: string | null; uf: string | null; photos: string[]; [k: string]: any;
 };
 
 export default function MyPropertiesPage() {
@@ -75,9 +76,17 @@ export default function MyPropertiesPage() {
       <DashboardContent>
       <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 3 }}>
         <Typography variant="h4">Meus imóveis</Typography>
-        <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => router.push(paths.my.propertyNew)}>
-          Anunciar imóvel
-        </Button>
+        <Stack direction="row" spacing={1}>
+          <Button color="inherit" startIcon={<Iconify icon="eva:download-fill" />} disabled={!rows?.length} onClick={() => downloadCsv(`imoveis-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(rows ?? []))}>
+            Exportar CSV
+          </Button>
+          <Button color="inherit" startIcon={<Iconify icon="eva:cloud-upload-fill" />} onClick={() => router.push(paths.my.propertyImport)}>
+            Importar CSV
+          </Button>
+          <Button variant="contained" startIcon={<Iconify icon="mingcute:add-line" />} onClick={() => router.push(paths.my.propertyNew)}>
+            Anunciar imóvel
+          </Button>
+        </Stack>
       </Stack>
 
       {error && <Alert severity="error">{error}</Alert>}
@@ -120,7 +129,7 @@ export default function MyPropertiesPage() {
                         />
                         <Box>
                           <Typography variant="subtitle2">{p.title}</Typography>
-                          <Typography variant="caption" color="text.secondary">{p.city_name ? `${p.city_name}/${p.uf}` : ''}</Typography>
+                          <Typography variant="caption" color="text.secondary">{[p.reference && `Ref. ${p.reference}`, p.city_name && `${p.city_name}/${p.uf}`].filter(Boolean).join(' · ')}</Typography>
                         </Box>
                       </Stack>
                     </TableCell>
